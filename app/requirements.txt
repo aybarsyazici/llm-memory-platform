@@ -6,3 +6,4 @@ torch # Needed for sentence-transformers with CUDA
 chromadb-client
 httpx
 onnxruntime
+pymongo

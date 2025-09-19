@@ -12,9 +12,12 @@ services:
       - VECTOR_DB_HOST=vector-db
       - VECTOR_DB_PORT=8000
       - OLLAMA_API_URL=http://llm:11434
+      - MONGODB_URI=mongodb://mongodb:27017/
+      - MONGODB_DB_NAME=curriculum_db
     depends_on:
       - vector-db
       - llm
+      - mongodb
     deploy:
       resources:
         reservations:
@@ -30,7 +33,7 @@ services:
     ports:
       - "8001:8000" # Expose Chroma's port 8000 on host port 8001
     volumes:
-      - ./data/chroma:/chroma/chroma # Persist data on the host machine
+      - ./data/chroma:/data # Persist data on the host machine
     restart: unless-stopped
 
   # Service 3: The Ollama LLM Server
@@ -49,5 +52,38 @@ services:
               capabilities: [gpu]
     restart: unless-stopped
 
+  # --- NEW SERVICE ---
+  # Service 4: Our React Frontend UI
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173" # Expose Vite's dev server port
+    volumes:
+      - ./frontend:/app # Mount code for live updates
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db # Persist data in a named volume
+    restart: unless-stopped
+
+  mongo-express:
+    image: mongo-express
+    ports:
+      - "8081:8081"
+    environment:
+      - ME_CONFIG_MONGODB_SERVER=mongodb
+    depends_on:
+      - mongodb
+    restart: unless-stopped
+
 volumes:
   ollama_data:
+  mongodb_data:
